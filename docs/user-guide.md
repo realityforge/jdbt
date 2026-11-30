@@ -49,7 +49,6 @@ Top-level keys:
 - `logPath`
 - `forceDrop`
 - `deleteBackupHistory`
-- `reindexOnImport`
 - `shrinkOnImport`
 - `preDbArtifacts`
 - `postDbArtifacts`
@@ -153,14 +152,17 @@ Rules:
 
 #### SQL Server settings
 
-These keys mirror Ruby SQL Server runtime behavior and are ignored by non-SQL Server drivers:
+These keys configure SQL Server runtime behavior and are ignored by non-SQL Server drivers:
 
 - `dataPath` (optional): base directory for the `.mdf` file in `CREATE DATABASE`.
 - `logPath` (optional): base directory for the `.ldf` file in `CREATE DATABASE`.
 - `forceDrop` (default: `false`): set the database to `SINGLE_USER` with rollback before drop.
 - `deleteBackupHistory` (default: `true`): delete MSDB backup history before drop.
-- `reindexOnImport` (default: `true`): run SQL Server reindex/statistics maintenance after import.
-- `shrinkOnImport` (default: `false`): shrink the database after each imported module, then reindex module tables when `reindexOnImport` is enabled.
+- `shrinkOnImport` (default: `false`): shrink the database after each imported module.
+
+Project SQL hooks own statistics updates, index rebuilding, and catalog usage correction. Place these operations after
+the data changes they must reflect; `postImportDirs` runs before contributions and late imports, while `postCreateDirs`
+runs after structural finalization. The former `reindexOnImport` key is no longer supported.
 
 ### `repository.yml`
 

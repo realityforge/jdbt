@@ -208,7 +208,6 @@ final class SqlServerDbDriverTest {
                 null,
                 false,
                 false,
-                true,
                 false,
                 Map.of(),
                 Map.of(
@@ -556,7 +555,7 @@ final class SqlServerDbDriverTest {
         when(target.getCatalog()).thenReturn("DB");
         when(target.createStatement()).thenReturn(statement);
         final var driver = new SqlServerDbDriver((connection, controlDatabase) -> controlDatabase ? control : target);
-        final var metadata = new DatabaseMetadata("1", "hash", null, null, false, true, false, false);
+        final var metadata = new DatabaseMetadata("1", "hash", null, null, false, true, false);
         final var importConfig = new ImportConfig(
                 "default", List.of("Core"), "import", List.of(), List.of(), List.of(), null, List.of());
         driver.open(config, false);
@@ -589,7 +588,7 @@ final class SqlServerDbDriverTest {
 
         final var driver = new SqlServerDbDriver((connection, controlDatabase) -> controlDatabase ? control : target);
         driver.open(config, true);
-        final var metadata = new DatabaseMetadata("Version.1", "hash", "C:\\data", "C:\\log", false, true, true, false);
+        final var metadata = new DatabaseMetadata("Version.1", "hash", "C:\\data", "C:\\log", false, true, false);
 
         driver.createDatabase(metadata, config);
 
@@ -611,7 +610,7 @@ final class SqlServerDbDriverTest {
         final var driver = new SqlServerDbDriver((connection, controlDatabase) -> control);
         driver.open(config, true);
 
-        driver.drop(new DatabaseMetadata("1", "hash", null, null, false, true, true, false), config);
+        driver.drop(new DatabaseMetadata("1", "hash", null, null, false, true, false), config);
 
         verify(statement).execute("SET DEADLOCK_PRIORITY HIGH");
         verify(statement).execute("EXEC msdb.dbo.sp_delete_database_backuphistory @database_name = N'DB'");
@@ -628,7 +627,7 @@ final class SqlServerDbDriverTest {
         when(control.createStatement()).thenReturn(statement);
         final var driver = new SqlServerDbDriver((connection, controlDatabase) -> control);
         driver.open(config, true);
-        final var metadata = new DatabaseMetadata("1", "hash", null, null, true, false, true, false);
+        final var metadata = new DatabaseMetadata("1", "hash", null, null, true, false, false);
 
         driver.drop(metadata, config);
 
@@ -774,7 +773,7 @@ final class SqlServerDbDriverTest {
         driver.open(config, false);
         driver.preFixtureImport("[dbo].[tbl]");
         driver.postFixtureImport("[dbo].[tbl]");
-        final var metadata = new DatabaseMetadata("1", "hash", null, null, false, true, true, false);
+        final var metadata = new DatabaseMetadata("1", "hash", null, null, false, true, false);
         driver.preTableImport(
                 metadata,
                 new ImportConfig("default", List.of(), "import", List.of(), List.of(), List.of(), null, List.of()),
@@ -787,7 +786,6 @@ final class SqlServerDbDriverTest {
 
         verify(statement, times(2)).execute("SET IDENTITY_INSERT [dbo].[tbl] ON");
         verify(statement, times(2)).execute("SET IDENTITY_INSERT [dbo].[tbl] OFF");
-        verify(statement).execute("DBCC DBREINDEX (N'[dbo].[tbl]', '', 0) WITH NO_INFOMSGS");
     }
 
     @Test
@@ -811,7 +809,7 @@ final class SqlServerDbDriverTest {
     }
 
     @Test
-    void postImportMaintenanceHonorsReindexAndShrinkOptions() throws Exception {
+    void postImportShrinksOnlyWhenRequested() throws Exception {
         final var target = mock(Connection.class);
         final var statement = mockStatement();
         when(target.createStatement()).thenReturn(statement);
@@ -819,24 +817,18 @@ final class SqlServerDbDriverTest {
         driver.open(config, false);
         final var importConfig = new ImportConfig(
                 "default", List.of("Core"), "import", List.of(), List.of(), List.of(), null, List.of());
-        final var noMaintenance = new DatabaseMetadata("1", "hash", null, null, false, true, false, false);
+        final var noMaintenance = new DatabaseMetadata("1", "hash", null, null, false, true, false);
 
-        driver.postDatabaseImport(noMaintenance, importConfig, ImportMaintenanceObserver.DIRECT);
-        driver.postDataModuleImport(
-                noMaintenance, importConfig, "Core", List.of("[Core].[foo]"), ImportMaintenanceObserver.DIRECT);
+        driver.postDataModuleImport(noMaintenance, importConfig, "Core", ImportMaintenanceObserver.DIRECT);
+        verify(statement, never()).execute(anyString());
 
-        verify(statement, never()).execute(contains("sp_updatestats"));
-        verify(statement, never()).execute(contains("SHRINKDATABASE"));
-        verify(statement, never()).execute(contains("DBREINDEX"));
-
-        final var shrinkAndReindex = new DatabaseMetadata("1", "hash", null, null, false, true, true, true);
-        driver.postDataModuleImport(
-                shrinkAndReindex,
-                importConfig,
-                "Core",
-                List.of("[Core].[foo]", "[Core].[bar]"),
-                ImportMaintenanceObserver.DIRECT);
-        driver.postDatabaseImport(shrinkAndReindex, importConfig, ImportMaintenanceObserver.DIRECT);
+        final var shrink = new DatabaseMetadata("1", "hash", null, null, false, true, true);
+        final var observed = new ArrayList<String>();
+        final ImportMaintenanceObserver observer = (operation, subject, action) -> {
+            observed.add(operation + ':' + subject);
+            action.run();
+        };
+        driver.postDataModuleImport(shrink, importConfig, "Core", observer);
 
         verify(statement)
                 .execute("DECLARE @DbName VARCHAR(100); SET @DbName = DB_NAME(); DBCC SHRINKDATABASE(@DbName, 10,"
@@ -844,50 +836,8 @@ final class SqlServerDbDriverTest {
         verify(statement)
                 .execute("DECLARE @DbName VARCHAR(100); SET @DbName = DB_NAME(); DBCC SHRINKDATABASE(@DbName, 10,"
                         + " TRUNCATEONLY) WITH NO_INFOMSGS");
-        verify(statement).execute("DBCC DBREINDEX (N'[Core].[foo]', '', 0) WITH NO_INFOMSGS");
-        verify(statement).execute("DBCC DBREINDEX (N'[Core].[bar]', '', 0) WITH NO_INFOMSGS");
-        verify(statement).execute("EXEC dbo.sp_updatestats");
-        verify(statement)
-                .execute("DECLARE @DbName VARCHAR(100); SET @DbName = DB_NAME(); DBCC UPDATEUSAGE(@DbName) WITH"
-                        + " NO_INFOMSGS, COUNT_ROWS");
-    }
-
-    @Test
-    void postImportMaintenanceExposesEachStableOperationBoundary() throws Exception {
-        final var target = mock(Connection.class);
-        final var statement = mockStatement();
-        final var identityQuery = mock(PreparedStatement.class);
-        final var identityResult = mock(ResultSet.class);
-        when(target.createStatement()).thenReturn(statement);
-        when(target.prepareStatement(contains("COLUMNPROPERTY"))).thenReturn(identityQuery);
-        when(identityQuery.executeQuery()).thenReturn(identityResult);
-        when(identityResult.next()).thenReturn(true);
-        when(identityResult.getLong(1)).thenReturn(0L);
-        final var driver = new SqlServerDbDriver((connection, controlDatabase) -> target);
-        driver.open(config, false);
-        final var importConfig = new ImportConfig(
-                "default", List.of("Core"), "import", List.of(), List.of(), List.of(), null, List.of());
-        final var metadata = new DatabaseMetadata("1", "hash", null, null, false, true, true, true);
-        final var observed = new ArrayList<String>();
-        final ImportMaintenanceObserver observer = (operation, subject, action) -> {
-            observed.add(operation + (null == subject ? "" : ':' + subject));
-            action.run();
-        };
-
-        driver.postTableImport(metadata, importConfig, "[Core].[foo]", observer);
-        driver.postDataModuleImport(metadata, importConfig, "Core", List.of("[Core].[foo]", "[Core].[bar]"), observer);
-        driver.postDatabaseImport(metadata, importConfig, observer);
-
-        assertThat(observed)
-                .containsExactly(
-                        "post-table-reindex:[Core].[foo]",
-                        "module-shrink-notruncate:Core",
-                        "module-shrink-truncate:Core",
-                        "post-shrink-reindex:[Core].[foo]",
-                        "post-shrink-reindex:[Core].[bar]",
-                        "database-update-statistics",
-                        "database-update-usage");
-        verify(statement, times(7)).execute(anyString());
+        assertThat(observed).containsExactly("module-shrink-notruncate:Core", "module-shrink-truncate:Core");
+        verify(statement, times(2)).execute(anyString());
     }
 
     private SqlServerDbDriver timedDriver(final Connection target, final Statement... statements) throws Exception {

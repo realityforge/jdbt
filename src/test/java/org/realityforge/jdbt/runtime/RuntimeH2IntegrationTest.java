@@ -87,7 +87,6 @@ final class RuntimeH2IntegrationTest {
                 null,
                 false,
                 true,
-                true,
                 false,
                 Map.of(),
                 Map.of(
@@ -198,13 +197,6 @@ final class RuntimeH2IntegrationTest {
                 final DatabaseMetadata database,
                 final ImportConfig importConfig,
                 final String moduleName,
-                final List<String> tablesInOrder,
-                final ImportMaintenanceObserver observer) {}
-
-        @Override
-        public void postDatabaseImport(
-                final DatabaseMetadata database,
-                final ImportConfig importConfig,
                 final ImportMaintenanceObserver observer) {}
 
         @Override

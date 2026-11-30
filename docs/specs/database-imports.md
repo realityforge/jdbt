@@ -69,9 +69,11 @@ The import-backed phase order is:
 3. post-import hooks;
 4. Database Contributions;
 5. import-only pre-late hooks;
-6. Late Imports;
-7. Database Import maintenance; and
-8. structural finalizers and post-create hooks for create-by-import.
+6. Late Imports; and
+7. structural finalizers and post-create hooks for create-by-import.
+
+Statistics updates, index rebuilding, and catalog usage correction belong to project SQL hooks, not automatic
+Database Import maintenance. Optional database shrinking remains a per-module operation.
 
 Create-by-import is jdbt's only source-to-target import command. `--no-create` leaves the database itself in place but
 still executes the create-by-import schema, import, contribution, finalization, and post-create lifecycle against it.
@@ -81,10 +83,10 @@ target, Database Artifacts, configuration, filters, and all work before the name
 general partial-import selector and jdbt does not prove that an arbitrary target is a valid checkpoint.
 
 An ordinary-table resume skips the already completed ordinary prefix, clears and retries the named object and ordinary
-suffix, then executes post-import hooks, Database Contributions, pre-late hooks, Late Imports, maintenance, and creation
+suffix, then executes post-import hooks, Database Contributions, pre-late hooks, Late Imports, and creation
 finalization. A late-table resume skips pre-import hooks, ordinary transfers, post-import hooks, Database Contributions,
 pre-late hooks, and completed late tables. It clears and retries the named late table and remaining late suffix, then
-executes maintenance and creation finalization. Contributions therefore execute once during a valid create-by-import
+executes creation finalization. Contributions therefore execute once during a valid create-by-import
 lifecycle rather than being replayed by late recovery.
 
 All configured contribution, pre-late, and late resources participate in project hashing and Database Artifact packaging. Projects that omit these optional keys retain the ordinary import lifecycle.

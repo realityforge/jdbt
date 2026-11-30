@@ -26,7 +26,6 @@ final class JdbtProjectConfigLoaderTest {
         assertThat(importConfig.dir()).isEqualTo("import");
         assertThat(database.forceDrop()).isFalse();
         assertThat(database.deleteBackupHistory()).isTrue();
-        assertThat(database.reindexOnImport()).isTrue();
         assertThat(database.shrinkOnImport()).isFalse();
         assertThat(database.contributionDirs()).isEmpty();
         assertThat(importConfig.preLateImportDirs()).isEmpty();
@@ -60,7 +59,6 @@ final class JdbtProjectConfigLoaderTest {
             logPath: C:\\log
             forceDrop: true
             deleteBackupHistory: false
-            reindexOnImport: false
             shrinkOnImport: true
             """, "jdbt.yml", repositoryModules);
 
@@ -69,7 +67,6 @@ final class JdbtProjectConfigLoaderTest {
         assertThat(database.logPath()).isEqualTo("C:\\log");
         assertThat(database.forceDrop()).isTrue();
         assertThat(database.deleteBackupHistory()).isFalse();
-        assertThat(database.reindexOnImport()).isFalse();
         assertThat(database.shrinkOnImport()).isTrue();
     }
 

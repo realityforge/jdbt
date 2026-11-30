@@ -38,10 +38,7 @@ public interface DbDriver {
             DatabaseMetadata database,
             ImportConfig importConfig,
             String moduleName,
-            List<String> tablesInOrder,
             ImportMaintenanceObserver observer);
-
-    void postDatabaseImport(DatabaseMetadata database, ImportConfig importConfig, ImportMaintenanceObserver observer);
 
     List<String> columnNamesForTable(String tableName);
 

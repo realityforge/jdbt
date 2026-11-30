@@ -240,7 +240,6 @@ final class StandardImportEmitterTest {
                 null,
                 false,
                 true,
-                true,
                 false,
                 Map.of(),
                 imports,

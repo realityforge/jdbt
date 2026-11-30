@@ -93,7 +93,6 @@ filterProperties:
     supportedValues: [dev, test, prod]
 forceDrop: false
 deleteBackupHistory: true
-reindexOnImport: true
 shrinkOnImport: false
 ```
 
@@ -135,4 +134,5 @@ modules:
 - Database-version assertions are expanded during `create`, `create-with-dataset`, the creation phases of `create-by-import`, and SQL Server import flows. Row-count assertions remain import-only.
 - Import resume uses `--resume-at` (not environment variables).
 - `emit-standard-imports` is an offline SQL Server command; it requires no database credentials and emits tokenized Standard Import Scripts from Repository Metadata.
-- SQL Server database file placement and maintenance settings are configured in `jdbt.yml` with `dataPath`, `logPath`, `forceDrop`, `deleteBackupHistory`, `reindexOnImport`, and `shrinkOnImport`.
+- SQL Server database file placement and maintenance settings are configured in `jdbt.yml` with `dataPath`, `logPath`, `forceDrop`, `deleteBackupHistory`, and `shrinkOnImport`.
+- Project SQL hooks own statistics updates, index rebuilding, and catalog usage correction.

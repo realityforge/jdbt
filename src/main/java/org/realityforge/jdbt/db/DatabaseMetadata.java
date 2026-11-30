@@ -9,5 +9,4 @@ public record DatabaseMetadata(
         @Nullable String logPath,
         boolean forceDrop,
         boolean deleteBackupHistory,
-        boolean reindexOnImport,
         boolean shrinkOnImport) {}

@@ -348,7 +348,6 @@ public final class RuntimeEngine {
                     () -> importModule(
                             metadata, importConfig, target, source, module, resumeAt, true, declaredFilters));
         }
-        db.postDatabaseImport(metadata, importConfig, this::timeMaintenance);
     }
 
     private void deleteImportedTables(final ImportPlan.Module module) {
@@ -423,22 +422,14 @@ public final class RuntimeEngine {
         }
 
         if (null == resumeAt.value && (late || module.lateTables().isEmpty())) {
-            db.postDataModuleImport(
-                    metadata,
-                    importConfig,
-                    module.name(),
-                    module.allTables().stream().map(ImportPlan.Element::name).toList(),
-                    this::timeMaintenance);
+            db.postDataModuleImport(metadata, importConfig, module.name(), this::timeMaintenance);
         }
     }
 
     private void timeMaintenance(final String operation, final @Nullable String subject, final Runnable action) {
-        final var canonicalSubject = null == subject
-                ? null
-                : operation.startsWith("module-shrink-") ? subject : timingDatabaseObject(subject);
         final var operationId = "maintenance/"
                 + operation
-                + (null == canonicalSubject ? "" : "/" + ImportTimingRecorder.component(canonicalSubject));
+                + (null == subject ? "" : "/" + ImportTimingRecorder.component(subject));
         timing.run(operationId, "maintenance", action);
     }
 
@@ -939,7 +930,6 @@ public final class RuntimeEngine {
                 database.logPath(),
                 database.forceDrop(),
                 database.deleteBackupHistory(),
-                database.reindexOnImport(),
                 database.shrinkOnImport());
     }
 
@@ -953,7 +943,6 @@ public final class RuntimeEngine {
                 metadata.logPath(),
                 metadata.forceDrop(),
                 metadata.deleteBackupHistory(),
-                metadata.reindexOnImport(),
                 metadata.shrinkOnImport());
     }
 

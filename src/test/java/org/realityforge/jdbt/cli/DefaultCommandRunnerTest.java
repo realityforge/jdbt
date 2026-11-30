@@ -131,7 +131,6 @@ final class DefaultCommandRunnerTest {
             post-table:default:[MyModule].[foo]
             post-module:default:MyModule
             sql:artifact post
-            post-import:default
             close
             """);
     }
@@ -392,17 +391,8 @@ final class DefaultCommandRunnerTest {
                 final DatabaseMetadata database,
                 final ImportConfig importConfig,
                 final String moduleName,
-                final List<String> tablesInOrder,
                 final ImportMaintenanceObserver observer) {
             events.add("post-module:" + importConfig.key() + ':' + moduleName);
-        }
-
-        @Override
-        public void postDatabaseImport(
-                final DatabaseMetadata database,
-                final ImportConfig importConfig,
-                final ImportMaintenanceObserver observer) {
-            events.add("post-import:" + importConfig.key());
         }
 
         @Override

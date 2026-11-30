@@ -23,7 +23,6 @@ public record DatabaseConfig(
         @Nullable String logPath,
         boolean forceDrop,
         boolean deleteBackupHistory,
-        boolean reindexOnImport,
         boolean shrinkOnImport,
         Map<String, FilterPropertyConfig> filterProperties,
         Map<String, ImportConfig> imports,

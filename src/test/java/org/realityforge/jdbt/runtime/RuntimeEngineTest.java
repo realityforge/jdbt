@@ -71,7 +71,6 @@ final class RuntimeEngineTest {
                 null,
                 false,
                 true,
-                true,
                 false,
                 Map.of(),
                 migrationsOn.imports(),
@@ -222,7 +221,6 @@ final class RuntimeEngineTest {
                         "postTableImport(default,[MyModule].[bar])",
                         "postDataModuleImport(default,MyModule)",
                         "execute(true):POST IMPORT_DB DBT_TEST",
-                        "postDatabaseImport(default)",
                         "close");
         assertThat(output)
                 .containsExactly(
@@ -539,12 +537,8 @@ final class RuntimeEngineTest {
                         observationParent("sql-batch/table-transfer%2FMyModule.bar/1", "table-transfer/MyModule.bar"),
                         observationParent(
                                 "sql-batch/sequence-transfer%2FMyModule.seq/1", "sequence-transfer/MyModule.seq"),
-                        observationParent("maintenance/post-table-reindex/MyModule.foo", "module/import/MyModule"),
                         observationParent("maintenance/module-shrink-notruncate/MyModule", "module/import/MyModule"),
                         observationParent("maintenance/module-shrink-truncate/MyModule", "module/import/MyModule"),
-                        observationParent("maintenance/post-shrink-reindex/MyModule.bar", "module/import/MyModule"),
-                        observationParent("maintenance/database-update-statistics", "phase/data-import"),
-                        observationParent("maintenance/database-update-usage", "phase/data-import"),
                         "\"operation_id\":\"command/create-by-import\",\"parent_operation_id\":null,\"kind\":\"command\",\"status\":\"succeeded\"")
                 .doesNotContain(tempDir.toString(), "IMPORT_DB", "DBT_TEST", "secret");
     }
@@ -856,7 +850,6 @@ final class RuntimeEngineTest {
                         "execute(false):DELETE FROM [MyModule].[bar]",
                         "preTableImport(default,[MyModule].[bar])",
                         "preTableImport(default,[MyModule].[baz])",
-                        "postDatabaseImport(default)",
                         "close");
         assertThat(driver.calls).doesNotContain("execute(false):DELETE FROM [MyModule].[foo]");
 
@@ -1257,7 +1250,6 @@ final class RuntimeEngineTest {
                         "open(false)",
                         "execute(false):DELETE FROM [MyModule].[bar]",
                         "preTableImport(default,[MyModule].[bar])",
-                        "postDatabaseImport(default)",
                         "close");
         assertThat(driver.calls).doesNotContain("open(true)", "drop", "createSchema(MyModule)");
         assertThat(String.join("\n", driver.calls))
@@ -1312,7 +1304,6 @@ final class RuntimeEngineTest {
                 null,
                 null,
                 false,
-                true,
                 true,
                 false,
                 Map.of(),
@@ -1747,7 +1738,6 @@ final class RuntimeEngineTest {
                 null,
                 false,
                 true,
-                true,
                 false,
                 filterProperties,
                 imports,
@@ -1779,7 +1769,6 @@ final class RuntimeEngineTest {
                 database.logPath(),
                 database.forceDrop(),
                 database.deleteBackupHistory(),
-                database.reindexOnImport(),
                 database.shrinkOnImport(),
                 database.filterProperties(),
                 database.imports(),
@@ -1852,7 +1841,6 @@ final class RuntimeEngineTest {
                 database.logPath(),
                 database.forceDrop(),
                 database.deleteBackupHistory(),
-                database.reindexOnImport(),
                 true,
                 database.filterProperties(),
                 database.imports(),
@@ -1952,9 +1940,6 @@ final class RuntimeEngineTest {
                 final String tableName,
                 final ImportMaintenanceObserver observer) {
             calls.add("postTableImport(" + importConfig.key() + ',' + tableName + ")");
-            if (observeMaintenance && database.reindexOnImport()) {
-                observer.run("post-table-reindex", tableName, () -> {});
-            }
         }
 
         @Override
@@ -1962,29 +1947,11 @@ final class RuntimeEngineTest {
                 final DatabaseMetadata database,
                 final ImportConfig importConfig,
                 final String moduleName,
-                final List<String> tablesInOrder,
                 final ImportMaintenanceObserver observer) {
             calls.add("postDataModuleImport(" + importConfig.key() + ',' + moduleName + ")");
             if (observeMaintenance && database.shrinkOnImport()) {
                 observer.run("module-shrink-notruncate", moduleName, () -> {});
                 observer.run("module-shrink-truncate", moduleName, () -> {});
-                if (database.reindexOnImport()) {
-                    for (final var table : tablesInOrder) {
-                        observer.run("post-shrink-reindex", table, () -> {});
-                    }
-                }
-            }
-        }
-
-        @Override
-        public void postDatabaseImport(
-                final DatabaseMetadata database,
-                final ImportConfig importConfig,
-                final ImportMaintenanceObserver observer) {
-            calls.add("postDatabaseImport(" + importConfig.key() + ")");
-            if (observeMaintenance && database.reindexOnImport()) {
-                observer.run("database-update-statistics", null, () -> {});
-                observer.run("database-update-usage", null, () -> {});
             }
         }
 

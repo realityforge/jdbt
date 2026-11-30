@@ -39,7 +39,6 @@ final class RuntimeDatabaseFactoryTest {
                 null,
                 false,
                 true,
-                true,
                 false,
                 Map.of("mode", new FilterPropertyConfig("__MODE__", "bulk", List.of("bulk", "delta"))),
                 Map.of(

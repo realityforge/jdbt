@@ -40,7 +40,6 @@ public final class RuntimeDatabaseFactory {
                 database.logPath(),
                 database.forceDrop(),
                 database.deleteBackupHistory(),
-                database.reindexOnImport(),
                 database.shrinkOnImport(),
                 database.filterProperties(),
                 database.imports(),

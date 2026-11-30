@@ -54,7 +54,6 @@ final class RuntimeDatabaseTest {
                 null,
                 false,
                 true,
-                true,
                 false,
                 Map.of(),
                 Map.of(

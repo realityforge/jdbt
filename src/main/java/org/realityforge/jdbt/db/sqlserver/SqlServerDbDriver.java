@@ -256,9 +256,6 @@ public final class SqlServerDbDriver implements DbDriver {
             final String tableName,
             final ImportMaintenanceObserver observer) {
         postFixtureImport(tableName);
-        if (database.reindexOnImport()) {
-            observer.run("post-table-reindex", tableName, () -> reindex(tableName));
-        }
     }
 
     @Override
@@ -266,7 +263,6 @@ public final class SqlServerDbDriver implements DbDriver {
             final DatabaseMetadata database,
             final ImportConfig importConfig,
             final String moduleName,
-            final List<String> tablesInOrder,
             final ImportMaintenanceObserver observer) {
         if (database.shrinkOnImport()) {
             final var prefix = "DECLARE @DbName VARCHAR(100); SET @DbName = DB_NAME(); ";
@@ -278,28 +274,6 @@ public final class SqlServerDbDriver implements DbDriver {
                     "module-shrink-truncate",
                     moduleName,
                     () -> execute(prefix + "DBCC SHRINKDATABASE(@DbName, 10, TRUNCATEONLY) WITH NO_INFOMSGS", false));
-            if (database.reindexOnImport()) {
-                for (final var table : tablesInOrder) {
-                    observer.run("post-shrink-reindex", table, () -> reindex(table));
-                }
-            }
-        }
-    }
-
-    @Override
-    public void postDatabaseImport(
-            final DatabaseMetadata database,
-            final ImportConfig importConfig,
-            final ImportMaintenanceObserver observer) {
-        if (database.reindexOnImport()) {
-            observer.run("database-update-statistics", null, () -> execute("EXEC dbo.sp_updatestats", false));
-            observer.run(
-                    "database-update-usage",
-                    null,
-                    () -> execute(
-                            "DECLARE @DbName VARCHAR(100); SET @DbName = DB_NAME(); "
-                                    + "DBCC UPDATEUSAGE(@DbName) WITH NO_INFOMSGS, COUNT_ROWS",
-                            false));
         }
     }
 
@@ -868,10 +842,6 @@ public final class SqlServerDbDriver implements DbDriver {
                 + sqlString(databaseName)
                 + "') "
                 + actionSql;
-    }
-
-    private void reindex(final String tableName) {
-        execute("DBCC DBREINDEX (N'" + sqlString(tableName) + "', '', 0) WITH NO_INFOMSGS", false);
     }
 
     private static String quote(final String value) {

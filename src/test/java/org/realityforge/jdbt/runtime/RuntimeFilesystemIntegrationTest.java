@@ -109,7 +109,6 @@ final class RuntimeFilesystemIntegrationTest {
             sql:third import
             post-table:custom:[Core].[baz]
             post-module:custom:Core
-            post-import:custom
             close
             """);
     }
@@ -147,7 +146,6 @@ final class RuntimeFilesystemIntegrationTest {
                 null,
                 null,
                 false,
-                true,
                 true,
                 false,
                 Map.of(),
@@ -267,17 +265,8 @@ final class RuntimeFilesystemIntegrationTest {
                 final DatabaseMetadata database,
                 final ImportConfig importConfig,
                 final String moduleName,
-                final List<String> tablesInOrder,
                 final ImportMaintenanceObserver observer) {
             events.add("post-module:" + importConfig.key() + ':' + moduleName);
-        }
-
-        @Override
-        public void postDatabaseImport(
-                final DatabaseMetadata database,
-                final ImportConfig importConfig,
-                final ImportMaintenanceObserver observer) {
-            events.add("post-import:" + importConfig.key());
         }
 
         @Override
