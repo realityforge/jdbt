@@ -75,24 +75,22 @@ public final class SqlServerDbDriver implements DbDriver {
     @Override
     public void drop(final DatabaseMetadata database, final DatabaseConnection connection) {
         final var control = controlConnection();
+        final var databaseName = connection.database();
         executeSql(control, "SET DEADLOCK_PRIORITY HIGH");
         if (database.deleteBackupHistory()) {
             executeSql(
                     control,
                     "EXEC msdb.dbo.sp_delete_database_backuphistory @database_name = N'"
-                            + sqlString(connection.database())
+                            + sqlString(databaseName)
                             + "'");
         }
-        if (database.forceDrop()) {
-            executeSql(
-                    control,
-                    existsDatabaseSql(
-                            connection.database(),
-                            "ALTER DATABASE "
-                                    + quote(connection.database())
-                                    + " SET SINGLE_USER WITH ROLLBACK IMMEDIATE"));
-        }
-        executeSql(control, existsDatabaseSql(connection.database(), "DROP DATABASE " + quote(connection.database())));
+        final var databaseIdentifier = quote(databaseName);
+        final var dropSql = "DROP DATABASE " + databaseIdentifier;
+        final var actionSql = database.forceDrop()
+                ? "BEGIN ALTER DATABASE " + databaseIdentifier + " SET SINGLE_USER WITH ROLLBACK IMMEDIATE; " + dropSql
+                        + "; END"
+                : dropSql;
+        executeSql(control, existsDatabaseSql(databaseName, actionSql));
     }
 
     @Override

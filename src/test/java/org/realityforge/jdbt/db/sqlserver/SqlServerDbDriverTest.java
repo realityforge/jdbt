@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.realityforge.jdbt.config.ImportConfig;
 import org.realityforge.jdbt.db.DatabaseConnection;
 import org.realityforge.jdbt.db.DatabaseException;
@@ -631,14 +633,15 @@ final class SqlServerDbDriverTest {
 
         driver.drop(metadata, config);
 
-        verify(statement).execute("SET DEADLOCK_PRIORITY HIGH");
         verify(statement, never()).execute(contains("sp_delete_database_backuphistory"));
-        verify(statement)
-                .execute("IF EXISTS (SELECT * FROM sys.master_files WHERE state = 0 AND db_name(database_id) = 'DB')"
-                        + " ALTER DATABASE [DB] SET SINGLE_USER WITH ROLLBACK IMMEDIATE");
-        verify(statement)
-                .execute("IF EXISTS (SELECT * FROM sys.master_files WHERE state = 0 AND db_name(database_id) = 'DB')"
-                        + " DROP DATABASE [DB]");
+        final var executedSql = ArgumentCaptor.forClass(String.class);
+        verify(statement, atLeastOnce()).execute(executedSql.capture());
+        assertThat(executedSql.getAllValues())
+                .containsExactly(
+                        "SET DEADLOCK_PRIORITY HIGH",
+                        "IF EXISTS (SELECT * FROM sys.master_files WHERE state = 0 AND db_name(database_id) = 'DB')"
+                                + " BEGIN ALTER DATABASE [DB] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;"
+                                + " DROP DATABASE [DB]; END");
     }
 
     @Test

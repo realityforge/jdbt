@@ -427,9 +427,8 @@ public final class RuntimeEngine {
     }
 
     private void timeMaintenance(final String operation, final @Nullable String subject, final Runnable action) {
-        final var operationId = "maintenance/"
-                + operation
-                + (null == subject ? "" : "/" + ImportTimingRecorder.component(subject));
+        final var operationId =
+                "maintenance/" + operation + (null == subject ? "" : "/" + ImportTimingRecorder.component(subject));
         timing.run(operationId, "maintenance", action);
     }
 
